@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" role="img" aria-labelledby="hero-zh-light-title hero-zh-light-desc">
+  <title id="hero-zh-light-title">otto-dev-skills — 五技能研发主流程套件</title>
+  <desc id="hero-zh-light-desc">展示五个研发主流程 Skill 与五类互不包含的 L0 至 L4 权限隔离边界，确保流程交接不隐式扩大写权限。</desc>
+
+  <g id="frame">
+    <rect x="1" y="1" width="1198" height="408" rx="22" fill="#F7F7F5" stroke="#DFDFE4" stroke-width="1.5"/>
+  </g>
+
+  <g id="left-identity">
+    <text x="48" y="72" fill="#2B4270" data-theme-role="accent-text" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700">OTTO-DEV-SKILLS | 5 个研发主流程 Skill</text>
+    <text x="48" y="136" fill="#131620" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.4">otto-dev-skills</text>
+    <text x="48" y="178" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="400">以英文工程流为主干的个人研发套件：</text>
+    <text x="48" y="208" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="400">5 类显式权限隔离、脱敏跨窗交接、零隐式写入。</text>
+
+    <g id="skill-pills-row1">
+      <rect x="48" y="238" width="174" height="36" rx="8" fill="#EDF1F8" stroke="#DFDFE4" stroke-width="1"/>
+      <text x="135" y="262" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="700">otto-dev 显式导航</text>
+
+      <rect x="234" y="238" width="174" height="36" rx="8" fill="#EDF1F8" stroke="#DFDFE4" stroke-width="1"/>
+      <text x="321" y="262" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="700">otto-spec 设计前置</text>
+
+      <rect x="420" y="238" width="174" height="36" rx="8" fill="#ECEEF2" stroke="#DFDFE4" stroke-width="1"/>
+      <text x="507" y="262" text-anchor="middle" fill="#131620" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="700">otto-build 纵向 TDD</text>
+    </g>
+
+    <g id="skill-pills-row2">
+      <rect x="48" y="286" width="174" height="36" rx="8" fill="#ECEEF2" stroke="#DFDFE4" stroke-width="1"/>
+      <text x="135" y="310" text-anchor="middle" fill="#131620" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="700">otto-debug 脱敏排障</text>
+
+      <rect x="234" y="286" width="174" height="36" rx="8" fill="#ECEEF2" stroke="#DFDFE4" stroke-width="1"/>
+      <text x="321" y="310" text-anchor="middle" fill="#131620" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="700">otto-docs 技术文档</text>
+
+      <rect x="420" y="286" width="174" height="36" rx="8" fill="#FFFFFF" stroke="#DFDFE4" stroke-width="1"/>
+      <text x="507" y="310" text-anchor="middle" fill="#676F82" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="16" font-weight="600">Profile v1 共享规范</text>
+    </g>
+
+    <line x1="48" y1="346" x2="594" y2="346" stroke="#E6E7EC" stroke-width="1"/>
+    <text x="48" y="376" fill="#676F82" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18">0 新增业务脚本 | 1 套共享规范 | Python 3.10+ 标准库</text>
+  </g>
+
+  <g id="right-permission-sheet">
+    <rect x="632" y="36" width="520" height="338" rx="14" fill="#FFFFFF" stroke="#2B4270" stroke-width="1.5" data-theme-role="focal-card"/>
+    <path d="M 642 56 L 642 46 L 652 46" fill="none" stroke="#2B4270" stroke-width="2" data-theme-role="reticle"/>
+    <path d="M 1142 56 L 1142 46 L 1132 46" fill="none" stroke="#2B4270" stroke-width="2" data-theme-role="reticle"/>
+    <path d="M 642 354 L 642 364 L 652 364" fill="none" stroke="#2B4270" stroke-width="2" data-theme-role="reticle"/>
+    <path d="M 1142 354 L 1142 364 L 1132 364" fill="none" stroke="#2B4270" stroke-width="2" data-theme-role="reticle"/>
+
+    <text x="656" y="74" fill="#2B4270" data-theme-role="accent-text" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700">5 类互不包含的权限边界（绝不继承上游审批）</text>
+    <line x1="656" y1="88" x2="1128" y2="88" stroke="#E6E7EC" stroke-width="1"/>
+    <rect x="656" y="98" width="44" height="30" rx="6" fill="#EDF1F8"/>
+    <text x="678" y="119" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L0</text>
+    <text x="714" y="120" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">严格只读：源码核查与对话交接，零落盘</text>
+    <line x1="656" y1="136" x2="1128" y2="136" stroke="#E6E7EC" stroke-width="1"/>
+    <rect x="656" y="146" width="44" height="30" rx="6" fill="#EDF1F8"/>
+    <text x="678" y="167" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L1</text>
+    <text x="714" y="168" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">产物草稿：获准写入方案、ADR 或逻辑草模</text>
+    <line x1="656" y1="184" x2="1128" y2="184" stroke="#E6E7EC" stroke-width="1"/>
+    <rect x="656" y="194" width="44" height="30" rx="6" fill="#EDF1F8"/>
+    <text x="678" y="215" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L2</text>
+    <text x="714" y="216" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">范围编码：业务代码与局部单测，绝不提交</text>
+    <line x1="656" y1="232" x2="1128" y2="232" stroke="#E6E7EC" stroke-width="1"/>
+    <rect x="656" y="242" width="44" height="30" rx="6" fill="#EDF1F8"/>
+    <text x="678" y="263" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L3</text>
+    <text x="714" y="264" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">独立验证：只读 Diff 深审或形式化模型检查</text>
+    <line x1="656" y1="280" x2="1128" y2="280" stroke="#E6E7EC" stroke-width="1"/>
+    <rect x="656" y="290" width="44" height="30" rx="6" fill="#EDF1F8"/>
+    <text x="678" y="311" text-anchor="middle" fill="#2B4270" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L4</text>
+    <text x="714" y="312" fill="#383E4C" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">发布操作：由 otto-git 独占执行与停闸</text>
+  </g>
+</svg>

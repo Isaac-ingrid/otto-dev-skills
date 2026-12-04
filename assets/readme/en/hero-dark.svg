@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="410" viewBox="0 0 1200 410" role="img" aria-labelledby="hero-en-dark-title hero-en-dark-desc">
+  <title id="hero-en-dark-title">otto-dev-skills — Five-Skill Engineering Workflow Suite</title>
+  <desc id="hero-en-dark-desc">Overview of the five otto-dev-skills workflow skills alongside the five independent L0 to L4 permission classes that prevent unintended writes or approval inheritance.</desc>
+
+  <g id="frame">
+    <rect x="1" y="1" width="1198" height="408" rx="22" fill="#0F1218" stroke="#262E3D" stroke-width="1.5"/>
+  </g>
+
+  <g id="left-identity">
+    <text x="48" y="72" fill="#8BA8DE" data-theme-role="accent-text" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700" letter-spacing="0.8">OTTO-DEV-SKILLS | 5 WORKFLOW SKILLS</text>
+    <text x="48" y="136" fill="#F0F2F7" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="54" font-weight="700" letter-spacing="-1.4">otto-dev-skills</text>
+    <text x="48" y="178" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="400">English-backbone development workflow for coding agents:</text>
+    <text x="48" y="206" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="20" font-weight="400">scoped L0–L4 grants, redacted handoffs, zero hidden writes.</text>
+
+    <g id="skill-pills-row1">
+      <rect x="48" y="238" width="146" height="36" rx="8" fill="#1C2638" stroke="#262E3D" stroke-width="1"/>
+      <text x="121" y="262" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">otto-dev</text>
+
+      <rect x="206" y="238" width="160" height="36" rx="8" fill="#1C2638" stroke="#262E3D" stroke-width="1"/>
+      <text x="286" y="262" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">otto-spec</text>
+
+      <rect x="378" y="238" width="174" height="36" rx="8" fill="#1D2432" stroke="#262E3D" stroke-width="1"/>
+      <text x="465" y="262" text-anchor="middle" fill="#F0F2F7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">otto-build</text>
+    </g>
+
+    <g id="skill-pills-row2">
+      <rect x="48" y="286" width="174" height="36" rx="8" fill="#1D2432" stroke="#262E3D" stroke-width="1"/>
+      <text x="135" y="310" text-anchor="middle" fill="#F0F2F7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">otto-debug</text>
+
+      <rect x="234" y="286" width="174" height="36" rx="8" fill="#1D2432" stroke="#262E3D" stroke-width="1"/>
+      <text x="321" y="310" text-anchor="middle" fill="#F0F2F7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="700">otto-docs</text>
+
+      <rect x="420" y="286" width="174" height="36" rx="8" fill="#161B24" stroke="#262E3D" stroke-width="1"/>
+      <text x="507" y="310" text-anchor="middle" fill="#8590A6" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="600">Profile v1 Spec</text>
+    </g>
+
+    <line x1="48" y1="346" x2="594" y2="346" stroke="#242C3B" stroke-width="1"/>
+    <text x="48" y="376" fill="#8590A6" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18">0 business scripts | 1 shared spec | Python 3.10+ stdlib</text>
+  </g>
+
+  <g id="right-permission-sheet">
+    <rect x="632" y="36" width="520" height="338" rx="14" fill="#161B24" stroke="#33415C" stroke-width="1.5" data-theme-role="focal-card"/>
+    <path d="M 642 56 L 642 46 L 652 46" fill="none" stroke="#8BA8DE" stroke-width="2" data-theme-role="reticle"/>
+    <path d="M 1142 56 L 1142 46 L 1132 46" fill="none" stroke="#8BA8DE" stroke-width="2" data-theme-role="reticle"/>
+    <path d="M 642 354 L 642 364 L 652 364" fill="none" stroke="#8BA8DE" stroke-width="2" data-theme-role="reticle"/>
+    <path d="M 1142 354 L 1142 364 L 1132 364" fill="none" stroke="#8BA8DE" stroke-width="2" data-theme-role="reticle"/>
+
+    <text x="656" y="74" fill="#8BA8DE" data-theme-role="accent-text" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="700">5 PERMISSION CLASSES (NO INHERITANCE)</text>
+    <line x1="656" y1="88" x2="1128" y2="88" stroke="#242C3B" stroke-width="1"/>
+    <rect x="656" y="98" width="44" height="30" rx="6" fill="#1C2638"/>
+    <text x="678" y="119" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L0</text>
+    <text x="714" y="120" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">Read-only: inspect &amp; handoff, 0 writes</text>
+    <line x1="656" y1="136" x2="1128" y2="136" stroke="#242C3B" stroke-width="1"/>
+    <rect x="656" y="146" width="44" height="30" rx="6" fill="#1C2638"/>
+    <text x="678" y="167" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L1</text>
+    <text x="714" y="168" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">Artifact draft: spec, ADR, logic sketch</text>
+    <line x1="656" y1="184" x2="1128" y2="184" stroke="#242C3B" stroke-width="1"/>
+    <rect x="656" y="194" width="44" height="30" rx="6" fill="#1C2638"/>
+    <text x="678" y="215" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L2</text>
+    <text x="714" y="216" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">Scoped build: code &amp; tests, no commit</text>
+    <line x1="656" y1="232" x2="1128" y2="232" stroke="#242C3B" stroke-width="1"/>
+    <rect x="656" y="242" width="44" height="30" rx="6" fill="#1C2638"/>
+    <text x="678" y="263" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L3</text>
+    <text x="714" y="264" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">Verify: diff review or TLA+ / Sweep</text>
+    <line x1="656" y1="280" x2="1128" y2="280" stroke="#242C3B" stroke-width="1"/>
+    <rect x="656" y="290" width="44" height="30" rx="6" fill="#1C2638"/>
+    <text x="678" y="311" text-anchor="middle" fill="#8BA8DE" data-theme-role="accent-text" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="700">L4</text>
+    <text x="714" y="312" fill="#C3CAD8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, PingFang SC, Microsoft YaHei, sans-serif" font-size="18" font-weight="500">Git &amp; release: exclusive to otto-git</text>
+  </g>
+</svg>
