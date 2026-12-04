@@ -61,12 +61,14 @@ class CollectionTests(unittest.TestCase):
         self.assertNotIn("fake-inside-fence", slugs)
         self.assertNotIn("fake-still-inside", slugs)
 
-        # In-memory verification that HTML <a href>, <source srcset>, and <img src> broken targets are caught
+        # In-memory verification of HTMLParser link extraction:
+        # catches broken anchors, srcset, multiline <img>, unquoted src, and ignores data-src
         bad_doc = (
             "# Valid Heading\n\n"
             '<a href="#missing-anchor">Bad Anchor</a>\n'
             '<picture><source srcset="./assets/readme/missing-dark.svg 1x">'
-            '<img src="./assets/readme/missing-light.svg"></picture>\n'
+            '<img\n  alt="multiline"\n  data-src="./assets/readme/ignored-data-src.svg"\n'
+            "  src=./assets/readme/missing-unquoted.svg></picture>\n"
         )
         link_errors: list[str] = []
         vr.check_markdown_links_in_text(
@@ -79,7 +81,8 @@ class CollectionTests(unittest.TestCase):
         self.assertEqual(len(link_errors), 3)
         self.assertTrue(any("missing anchor #missing-anchor" in e for e in link_errors))
         self.assertTrue(any("missing-dark.svg" in e for e in link_errors))
-        self.assertTrue(any("missing-light.svg" in e for e in link_errors))
+        self.assertTrue(any("missing-unquoted.svg" in e for e in link_errors))
+        self.assertFalse(any("ignored-data-src.svg" in e for e in link_errors))
 
     def test_fixtures_schema_and_optional_sibling_hash_parity(self) -> None:
         errors: list[str] = []

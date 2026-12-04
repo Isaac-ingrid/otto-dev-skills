@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from html.parser import HTMLParser
 import json
 import re
 import subprocess
@@ -21,9 +22,13 @@ EXPECTED_SKILLS = ("otto-dev", "otto-spec", "otto-build", "otto-debug", "otto-do
 UNIVERSAL_SKILLS = set(EXPECTED_SKILLS)
 
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
-HTML_TAG_RE = re.compile(r"<(?:a|img|source)\b([^>]*)>", re.IGNORECASE)
-HTML_ATTR_RE = re.compile(r"""\b(href|src|srcset)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+INLINE_CODE_RE = re.compile(r"(`+)[^\n]*?\1")
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+HTML_LINK_ATTRS: dict[str, frozenset[str]] = {
+    "a": frozenset({"href"}),
+    "img": frozenset({"src", "srcset"}),
+    "source": frozenset({"src", "srcset"}),
+}
 
 # Check for accidental local developer machine paths or legacy unmigrated skill names across text files
 _PRIVATE_ABS_PATH_RE = re.compile(
@@ -146,21 +151,56 @@ def verify_skills(errors: list[str]) -> None:
             errors.append(f"{skill_md}: missing license field")
 
 
-def _extract_line_targets(line_no_code: str) -> list[str]:
-    targets: list[str] = [m.group(1).strip() for m in MD_LINK_RE.finditer(line_no_code)]
-    for tag_match in HTML_TAG_RE.finditer(line_no_code):
-        attrs = tag_match.group(1)
-        for attr_match in HTML_ATTR_RE.finditer(attrs):
-            attr_name = attr_match.group(1).lower()
-            raw_val = attr_match.group(2).strip()
-            if attr_name == "srcset":
-                for candidate in raw_val.split(","):
+class _HTMLLinkExtractor(HTMLParser):
+    """Extract local href/src/srcset targets from full HTML tags (multiline & unquoted safe)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.targets: list[tuple[int, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        allowed = HTML_LINK_ATTRS.get(tag.lower())
+        if not allowed:
+            return
+        line_no = self.getpos()[0]
+        for attr_name, raw_val in attrs:
+            if not attr_name or raw_val is None:
+                continue
+            key = attr_name.lower()
+            if key not in allowed:
+                continue
+            val = raw_val.strip()
+            if key == "srcset":
+                for candidate in val.split(","):
                     parts = candidate.strip().split()
                     if parts:
-                        targets.append(parts[0])
-            elif raw_val:
-                targets.append(raw_val)
-    return targets
+                        self.targets.append((line_no, parts[0]))
+            elif val:
+                self.targets.append((line_no, val))
+
+
+def _strip_fences_and_inline_code(text: str) -> list[str]:
+    cleaned: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for line in text.splitlines():
+        fm = FENCE_RE.match(line)
+        if fm:
+            marker = fm.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char, fence_len = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and not line[fm.end() :].strip():
+                in_fence = False
+                fence_char, fence_len = "", 0
+            cleaned.append("")
+            continue
+        if in_fence:
+            cleaned.append("")
+            continue
+        cleaned.append(INLINE_CODE_RE.sub("", line))
+    return cleaned
 
 
 def check_markdown_links_in_text(
@@ -174,37 +214,32 @@ def check_markdown_links_in_text(
     display = label or str(md_path.relative_to(REPO_ROOT))
     self_resolved = md_path.resolve()
     self_slugs = extract_heading_slugs_from_text(text)
-    in_fence = False
-    fence_char = ""
-    fence_len = 0
-    for line_no, line in enumerate(text.splitlines(), start=1):
-        fm = FENCE_RE.match(line)
-        if fm:
-            marker = fm.group(1)
-            if not in_fence:
-                in_fence = True
-                fence_char, fence_len = marker[0], len(marker)
-            elif marker[0] == fence_char and len(marker) >= fence_len and not line[fm.end() :].strip():
-                in_fence = False
-                fence_char, fence_len = "", 0
+    cleaned_lines = _strip_fences_and_inline_code(text)
+
+    targets: list[tuple[int, str]] = []
+    for line_no, line in enumerate(cleaned_lines, start=1):
+        for match in MD_LINK_RE.finditer(line):
+            targets.append((line_no, match.group(1).strip()))
+
+    parser = _HTMLLinkExtractor()
+    parser.feed("\n".join(cleaned_lines))
+    parser.close()
+    targets.extend(parser.targets)
+
+    for line_no, target in targets:
+        if not target or target.startswith(("http://", "https://", "mailto:", "data:")):
             continue
-        if in_fence:
+        rel_part, _, anchor = target.partition("#")
+        target_path = (md_path.parent / rel_part).resolve() if rel_part else self_resolved
+        if target_path != self_resolved and not target_path.exists():
+            errors.append(f"{display}:{line_no}: broken link {target!r}")
             continue
-        no_code = re.sub(r"`[^`]*`", "", line)
-        for target in _extract_line_targets(no_code):
-            if not target or target.startswith(("http://", "https://", "mailto:", "data:")):
-                continue
-            rel_part, _, anchor = target.partition("#")
-            target_path = (md_path.parent / rel_part).resolve() if rel_part else self_resolved
-            if target_path != self_resolved and not target_path.exists():
-                errors.append(f"{display}:{line_no}: broken link {target!r}")
-                continue
-            if anchor and target_path.suffix.lower() == ".md":
-                slugs = self_slugs if target_path == self_resolved else anchor_cache.setdefault(
-                    target_path, extract_heading_slugs(target_path)
-                )
-                if anchor.lower() not in slugs:
-                    errors.append(f"{display}:{line_no}: missing anchor #{anchor} in {target_path.name}")
+        if anchor and target_path.suffix.lower() == ".md":
+            slugs = self_slugs if target_path == self_resolved else anchor_cache.setdefault(
+                target_path, extract_heading_slugs(target_path)
+            )
+            if anchor.lower() not in slugs:
+                errors.append(f"{display}:{line_no}: missing anchor #{anchor} in {target_path.name}")
 
 
 def verify_markdown_hygiene_and_links(errors: list[str]) -> None:
