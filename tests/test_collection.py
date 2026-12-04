@@ -34,33 +34,52 @@ class CollectionTests(unittest.TestCase):
         vr.scan_forbidden_leaks(errors)
         self.assertEqual(errors, [])
 
-    def test_leak_regex_catches_forward_and_backslash_and_slugger_handles_fences_dups(self) -> None:
-        import tempfile
+    def test_leak_regex_slugger_and_html_link_checks_in_memory(self) -> None:
+        # Synthetic developer-machine paths constructed dynamically (zero real local paths in source)
+        self.assertTrue(vr._PRIVATE_ABS_PATH_RE.search("X:" + "/pro" + "ject/acme/AGENTS.md"))
+        self.assertTrue(vr._PRIVATE_ABS_PATH_RE.search("X:" + "\\pro" + "ject\\acme\\AGENTS.md"))
+        self.assertTrue(vr._PRIVATE_ABS_PATH_RE.search("/" + "Users/" + "alice/work/repo"))
+        self.assertTrue(vr._PRIVATE_ABS_PATH_RE.search("/" + "home/" + "dev/repo"))
+        self.assertFalse(vr._PRIVATE_ABS_PATH_RE.search("src/acme/AGENTS.md"))
+        self.assertFalse(vr._PRIVATE_ABS_PATH_RE.search("C:\\secret\\**"))
 
-        self.assertTrue(vr._PROJECT_PATH_RE.search("D:/project/" + "otto/AGENTS.md"))
-        self.assertTrue(vr._PROJECT_PATH_RE.search("D:\\project\\" + "otto\\AGENTS.md"))
-        self.assertFalse(vr._PROJECT_PATH_RE.search("D:/agent/otto-skills"))
+        sample_md = (
+            "# Intro\n\n"
+            "````markdown\n"
+            "```sh\n"
+            "# Fake Inside Fence\n"
+            "```\n"
+            "## Fake Still Inside\n"
+            "````\n\n"
+            "## Section\n\n"
+            "## Section\n"
+        )
+        slugs = vr.extract_heading_slugs_from_text(sample_md)
+        self.assertIn("intro", slugs)
+        self.assertIn("section", slugs)
+        self.assertIn("section-1", slugs)
+        self.assertNotIn("fake-inside-fence", slugs)
+        self.assertNotIn("fake-still-inside", slugs)
 
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            sample = Path(tmp) / "doc.md"
-            sample.write_text(
-                "# Intro\n\n"
-                "````markdown\n"
-                "```sh\n"
-                "# Fake Inside Fence\n"
-                "```\n"
-                "## Fake Still Inside\n"
-                "````\n\n"
-                "## Section\n\n"
-                "## Section\n",
-                encoding="utf-8",
-            )
-            slugs = vr.extract_heading_slugs(sample)
-            self.assertIn("intro", slugs)
-            self.assertIn("section", slugs)
-            self.assertIn("section-1", slugs)
-            self.assertNotIn("fake-inside-fence", slugs)
-            self.assertNotIn("fake-still-inside", slugs)
+        # In-memory verification that HTML <a href>, <source srcset>, and <img src> broken targets are caught
+        bad_doc = (
+            "# Valid Heading\n\n"
+            '<a href="#missing-anchor">Bad Anchor</a>\n'
+            '<picture><source srcset="./assets/readme/missing-dark.svg 1x">'
+            '<img src="./assets/readme/missing-light.svg"></picture>\n'
+        )
+        link_errors: list[str] = []
+        vr.check_markdown_links_in_text(
+            REPO_ROOT / "README.md",
+            bad_doc,
+            link_errors,
+            {},
+            label="synthetic.md",
+        )
+        self.assertEqual(len(link_errors), 3)
+        self.assertTrue(any("missing anchor #missing-anchor" in e for e in link_errors))
+        self.assertTrue(any("missing-dark.svg" in e for e in link_errors))
+        self.assertTrue(any("missing-light.svg" in e for e in link_errors))
 
     def test_fixtures_schema_and_optional_sibling_hash_parity(self) -> None:
         errors: list[str] = []

@@ -41,13 +41,21 @@ npx skills add Isaac-ingrid/otto-dev-skills
 git clone https://github.com/Isaac-ingrid/otto-dev-skills.git
 ```
 
-### 2. 运行本地只读自检
+### 2. 本地校验
+
+**严格只读静态检查（零写盘、不生成字节码缓存）：**
 
 ```bash
-python scripts/verify_repo.py
+python -B scripts/verify_repo.py --skip-tests
 ```
 
-*完成标志：* 6 项集合单测全部通过（`Ran 6 tests ... OK`），命令返回退出码 `0` 并打印 `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures, collection-tests)`，且不修改仓库文件。
+**完整套件校验（含 6 项集合单测）：**
+
+```bash
+python -B scripts/verify_repo.py
+```
+
+*完成标志：* 只读检查返回退出码 `0` 并打印 `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures)`；完整校验全部 6 项单测通过（`Ran 6 tests ... OK`）且不修改仓库内跟踪文件。
 
 ## 5 个核心主流程 Skill
 
@@ -75,7 +83,7 @@ python scripts/verify_repo.py
 - **`L1` 产物草稿写入：** 仅按点名授权写入方案、ADR、`GLOSSARY.md`、交接单文件或隔离逻辑草模；不动生产代码。
 - **`L2` 业务代码与局部测试：** 在确认范围内修改代码并跑最小红绿与模块单测；绝不自动提交或推送。
 - **`L3` 审查与形式化验证：** 现成 Diff 交由 [`otto-code-review`](https://github.com/Isaac-ingrid/otto-code-review) 独立深审，并发/状态机竞态移交 [`otto-formal-verify`](https://github.com/Isaac-ingrid/otto-formal-verify)。
-- **`L4` Git 发布与外部写入：** 全部提交、PR/MR、Ship 合入、Worktree 与 `git bisect` 统一由 [`otto-git`](https://github.com/Isaac-ingrid/otto-git) 独占执行。
+- **`L4` Git 发布与外部写入：** 全部提交、PR/MR、Ship 合入、恢复及 Worktree 创建与清理统一由 [`otto-git`](https://github.com/Isaac-ingrid/otto-git) 独占执行。
 
 ### 与既有 5 个独立专精仓的分工
 
@@ -85,7 +93,7 @@ python scripts/verify_repo.py
 | :--- | :--- |
 | 风险分级 Diff 审查与 `--allow` 范围越界检查 | [`otto-code-review`](https://github.com/Isaac-ingrid/otto-code-review) |
 | Sweep Grid 穷举、有界 TLA+ 双负向对照、隔离实证收据 | [`otto-formal-verify`](https://github.com/Isaac-ingrid/otto-formal-verify) |
-| Commit、PR/MR、Ship 风险刹车、Sync/Clean/Recover、`git bisect` | [`otto-git`](https://github.com/Isaac-ingrid/otto-git) |
+| Commit、PR/MR、Ship 风险刹车、Sync/Clean/Recover、Worktree 生命周期 | [`otto-git`](https://github.com/Isaac-ingrid/otto-git) |
 | 不改技术事实的中英文正文润色与声线去 AI 味 | [`otto-humanize`](https://github.com/Isaac-ingrid/otto-humanize) |
 | 视觉 UI 布局、应用内图表交互/可访问性、Chrome DevTools 验收 | `otto-ui-craft`（本地/独立 UI 工艺 Skill） |
 
@@ -109,8 +117,8 @@ python scripts/verify_repo.py
 
 任意项目可在根目录 `AGENTS.md` 或 `CLAUDE.md` 中声明一段可选的 `## otto-dev` 约定（兼容 `oil-dev` / `dev-profile` 标题）。[`otto-git`](https://github.com/Isaac-ingrid/otto-git) 与 [`otto-code-review`](https://github.com/Isaac-ingrid/otto-code-review) 各自内置 [`spec/fixtures/profile-fixtures.json`](./spec/fixtures/profile-fixtures.json) 的只读副本校验一致性，保持零跨仓运行时 `import`。
 
-- **可信基线读取：** 优先从已解析的 `<base_ref>` 读取（未传 `--base` 且无默认主干时回读 `HEAD`），对 `AGENTS.md` 与 `CLAUDE.md` 的 glob 列表做 Fail-Closed 并集。
-- **确定性匹配：** 保留前导点（`.github/**`），用 `O(M · K)` 段级动态规划支持任意长度 `/**/` 链，`do-not-edit` 全平台忽略大小写；5 类不可判定禁改规则在 `otto-git` 侧 Fail-Closed 硬阻断。
+- **可信基线读取：** 优先从已解析的 `<base_ref>` 读取（未传 `--base` 且无默认主干时回读 `HEAD`），对 `AGENTS.md` 与 `CLAUDE.md` 的 glob 列表做 Fail-Closed 并集。候选文件超过 `200,000` 字节上限或读取异常时绝不静默截断，也不回退工作区掩盖故障（`otto-git` 硬阻断；`otto-code-review` 标为 `trusted_base_ref_incomplete`）。
+- **确定性匹配：** 保留前导点（`.github/**`），用 `O(M · K)` 段级动态规划支持任意长度 `/**/` 链，按路径段校验字符类括号，`do-not-edit` 全平台忽略大小写；不可判定规则以及未闭合/混合反引号语法错误在 `otto-git` 侧 Fail-Closed 硬阻断。
 - **命令仅作数据：** `quick-test`、`full-test`、`merge-gate` 仅作上下文参考，在严格 `L0` 只读提示下绝不构成执行授权。
 
 <details>
@@ -138,7 +146,7 @@ python scripts/verify_repo.py
 - **不适用场景：** 无人值守全自动改码并直接合入主干、视觉 UI 原型打磨（请用 `otto-ui-craft`）或 GitHub 首页视觉改版（请用 `polish-github-readme`）。
 - **宿主显式调用说明：** 若宿主 `SKILL.md` frontmatter 仅识别 `name` 与 `description` 而无手动锁定开关，`otto-dev` 与 `otto-spec` 通过收窄描述约束触发；请在新会话用 [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md) 实测（含 20 正例、8 反例、2 组冷启动交接与 5 条盲测）。
 - **本地优先与隐私：** 校验脚本仅依赖 Python 3.10+ 标准库、完全离线运行，不向当前会话外发送任何代码。Handoff 模板强制脱敏密钥、私密远端 URL 与认证头，仅记录所需环境变量名。
-- **实测覆盖范围：** 6 项集合单测、`verify_repo.py` 与脱离邻仓的独立运行均已在 Windows（Python 3.10+）实跑通过；macOS 与 Linux 代码无平台硬编码假设，待实机验证。
+- **实测覆盖范围：** 6 项集合单测、`verify_repo.py` 与脱离邻仓的独立本地运行均已在 Windows（Python 3.10+）实跑通过；macOS、Linux 与新会话宿主触发隔离待实机验证。
 
 <details>
 <summary><strong>仓库目录结构（点击展开）</strong></summary>

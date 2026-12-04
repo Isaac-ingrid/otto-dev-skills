@@ -20,7 +20,10 @@ Consumers **must not** import code across sibling repositories at runtime. Inste
    - `CLAUDE.md`
 2. **Trusted ref precedence** (when operating inside a Git repository):
    - If a resolved baseline ref exists (`base_ref`), or when **no explicit `--base` was given** and commits exist (`HEAD`), consumers read `AGENTS.md` / `CLAUDE.md` from that trusted baseline ref (`base_ref`, falling back to `HEAD` when branch base like `main`/`master` cannot be resolved) first (`profile_trust: "trusted_base_ref"`). When the user passes an explicit invalid `--base`, preserve unresolved-base error/diagnostics and do not silently swap refs.
-   - Only when **no** `otto-dev` section exists at the trusted baseline ref (or the repo has no commits yet) may a consumer fall back to the working tree (`profile_trust: "untrusted_working_tree"`).
+   - Only when **no** `otto-dev` section exists at the trusted baseline ref (or the repo has no commits yet) **and** no trusted candidate file hit a size-cap or read error may a consumer fall back to the working tree (`profile_trust: "untrusted_working_tree"`).
+   - **Oversized or unreadable candidate files (`> 200,000` bytes or read error)**: Distinguish "file does not exist" (`missing`) from exceeding the `200,000`-byte cap (`profile_oversized:<source>`) or failing to read (`profile_read_error:<source>`). Never silently truncate a candidate file and treat its prefix as complete policy, and never fall back to the working tree to mask a trusted-ref size/read failure:
+     - `otto-git` records `profile_incomplete:<count>` in `preflight_blockers` (`BLOCK_PREFLIGHT`, exit code `2`) and sets `profile_trust` to `trusted_base_ref_incomplete` (or `untrusted_working_tree_incomplete`).
+     - `otto-code-review` marks `profile_trust` as `trusted_base_ref_incomplete` (or `untrusted_working_tree_incomplete`) and records the error in `profile_diagnostics`.
    - Working-tree edits to `AGENTS.md` / `CLAUDE.md` must **never** weaken `do-not-edit` or `high-risk` rules already present in the trusted baseline. Consumers should emit a diagnostic (`working_tree_profile_modified`) when a working-tree `AGENTS.md` or `CLAUDE.md` has uncommitted changes while a trusted baseline profile is active.
 3. **Multi-file merge (`AGENTS.md` + `CLAUDE.md`)**:
    - Both files are inspected (never stop after `AGENTS.md` alone, so `CLAUDE.md` rules or an empty `AGENTS.md` section cannot shadow the other file).
@@ -31,7 +34,7 @@ Consumers **must not** import code across sibling repositories at runtime. Inste
 
 ## 3. Markdown Parsing Rules (`parse_dev_profile_text`)
 
-1. **Size & encoding**: Read up to `200,000` bytes decoded as UTF-8 (`errors="replace"`). Strip any leading UTF-8 BOM (`\ufeff`) before processing line 1 so a file starting with `\ufeff## otto-dev` is never skipped.
+1. **Size & encoding**: Enforce a `200,000`-byte cap per candidate file (read up to `200,001` bytes; if `> 200,000` bytes, fail closed with `profile_oversized:<source>` instead of silently truncating). Decode valid files as UTF-8 (`errors="replace"`). Strip any leading UTF-8 BOM (`\ufeff`) before processing line 1 so a file starting with `\ufeff## otto-dev` is never skipped.
 2. **Fenced code blocks**: Ignore headings and list items inside fenced code blocks (`` ``` `` or `~~~`, 3+ fence chars; closing fence must match the opening fence character and have at least the opening fence length).
 3. **Section matching**:
    - Match ATX headings `^(#{1,6})\s+(.*?)\s*#*\s*$`.
@@ -53,9 +56,9 @@ Consumers **must not** import code across sibling repositories at runtime. Inste
      - `file-limit`, `文件上限` -> `file_limit` (integer limit)
    - **Unknown keys**: Ignore for enforcement and emit non-blocking diagnostic `unknown_profile_key:<raw_label>`.
 5. **Value extraction**:
-   - **Glob keys** (`high_risk`, `do_not_edit`, `heavy_build`, `formal_watch`): split the RHS on `[、,，]` outside backtick spans so empty items between consecutive/leading/trailing separators (such as `vendor/**,,locked/**`) and empty/whitespace backtick spans (`` `vendor/**`, ``, `locked/**` `` or `` ` ` ``) are **never dropped** or misaligned. Unwrap matching outer backticks per token cleanly; valid tokens stay active even when another token on the same line is invalid/empty. If a single comma-free segment contains multiple whitespace-separated backtick spans (`` `a/**` `b/**` ``), extract each span individually preserving empty/blank spans.
-   - **Command / `file_limit` keys**: extract matching `` `([^`]*)` `` backtick spans if present (preserving blanks as empty errors), otherwise take `[raw.strip()]` if non-empty.
-   - Special fail-closed rule for `do_not_edit`: any empty/whitespace token or blank bullet (`- do-not-edit:`) records `{"pattern": "", "reason": "empty_pattern"}` in `invalid_do_not_edit` so Git blocks Fail-Closed while still honoring valid tokens on the same bullet.
+   - **Glob keys** (`high_risk`, `do_not_edit`, `heavy_build`, `formal_watch`): split the RHS on `[、,，]` outside backtick spans so empty items between consecutive/leading/trailing separators (such as `vendor/**,,locked/**`) and empty/whitespace backtick spans (`` `vendor/**`, ``, `locked/**` `` or `` ` ` ``) are **never dropped** or misaligned. Unwrap matching outer backticks per token cleanly; valid tokens stay active even when another token on the same line is invalid/empty. If a single comma-free segment contains multiple whitespace-separated backtick spans (`` `a/**` `b/**` ``), extract each span individually preserving empty/blank spans. If a segment contains an **unclosed backtick** (e.g., `` `a/**, b/** ``) or **unconsumed bare text mixed with backticks** (e.g., `` `a/**` b/** ``), keep any unambiguously closed tokens extracted before/around it, do **not** guess or silently drop the ambiguous fragment, and emit an explicit syntax error (`unclosed_backtick` or `unconsumed_bare_text`).
+   - **Command / `file_limit` keys**: if backticks are balanced, extract matching `` `([^`]*)` `` spans (preserving blanks as empty errors), otherwise if unclosed emit `profile_syntax_error:<key>:unclosed_backtick`, otherwise take `[raw.strip()]` if non-empty.
+   - Special fail-closed rule for `do_not_edit`: any empty/whitespace token, blank bullet (`- do-not-edit:`), or tokenizer syntax error (`unclosed_backtick`, `unconsumed_bare_text`) records an entry in `invalid_do_not_edit` so Git blocks Fail-Closed while still honoring unambiguously parsed valid tokens on the same bullet.
 
 ---
 
@@ -87,13 +90,15 @@ Consumers **must not** import code across sibling repositories at runtime. Inste
 
 ## 6. Undecidable `do-not-edit` Rules (Fail-Closed on Git Side)
 
-A `do-not-edit` pattern is **undecidable** if and only if it hits any of these 5 enumerated conditions (after normalizing `\` to `/`, stripping outer whitespace, and checking segments):
+A `do-not-edit` pattern is **undecidable** if it hits any of these 5 pattern conditions (after normalizing `\` to `/`, stripping outer whitespace, and checking segments) or either of the 2 bullet tokenizer syntax errors:
 
 1. `empty_pattern`: Empty or whitespace-only after stripping outer whitespace and leading `./` (e.g. `""`, `"   "`, `"./"`, or a bare `- do-not-edit:` bullet with no patterns).
 2. `negated_pattern_unsupported`: Starts with `!` (e.g. `"!vendor/ok.py"`).
 3. `absolute_path`: Raw/normalized pattern starts with `/`, `~`, or a Windows drive prefix `^[A-Za-z]:` (e.g. `"/etc/passwd"`, `"\\Windows\\System32"`, `"C:\\secret\\**"`, `"c:/secret/**"`, `"~/.ssh/**"`).
 4. `parent_traversal`: Any `/`-delimited segment equals `".."` (e.g. `"../secret/**"`, `"src/../../etc/**"`, `"..\\outside"`). Note: filenames containing `..` inside a segment such as `foo..bar/x.py` are **valid**, not traversal.
-5. `unclosed_bracket`: Scanning left-to-right, a `[` character has no matching `]` later in the pattern (e.g. `"src/[abc"`, `"vendor/[0-9"`).
+5. `unclosed_bracket`: Checked **per `/`-delimited segment** using `fnmatch` class grammar (skipping optional `!`/`^` and literal leading `]` immediately after `[`): any `[` without a matching closing `]` inside the **same segment** (e.g. `"src/[abc"`, `"src/[x/y]"`, `"src/[]"`).
+6. `unclosed_backtick` (bullet syntax error): An odd/unclosed backtick on a `do-not-edit` bullet (e.g. `` `a/**, b/** ``) that would otherwise swallow subsequent separators/rules.
+7. `unconsumed_bare_text` (bullet syntax error): Bare text mixed outside backticks inside the same separator-free glob segment (e.g. `` `a/**` b/** `` or `` c/** `d/**` ``).
 
 All other non-empty relative strings are treated as valid globs.
 

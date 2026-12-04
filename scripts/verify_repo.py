@@ -21,13 +21,17 @@ EXPECTED_SKILLS = ("otto-dev", "otto-spec", "otto-build", "otto-debug", "otto-do
 UNIVERSAL_SKILLS = set(EXPECTED_SKILLS)
 
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+HTML_TAG_RE = re.compile(r"<(?:a|img|source)\b([^>]*)>", re.IGNORECASE)
+HTML_ATTR_RE = re.compile(r"""\b(href|src|srcset)\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
-# Check for personal/local project leaks across repo text files (.md, .py, .json)
-_PROJECT_PATH_RE = re.compile(r"(?i)d:(?:\\+|/+)project(?:\\+|/+)otto")
+# Check for accidental local developer machine paths or legacy unmigrated skill names across text files
+_PRIVATE_ABS_PATH_RE = re.compile(
+    r"(?i)(?<![A-Za-z0-9_])(?:[a-z]:(?:\\+|/+)(?:users|projects?|workspaces?|repos?|agent)(?:\\+|/+)|/(?:users|home)/[a-z0-9._-]+/)"
+)
 _LEGACY_OIL_RE = re.compile(r"\bo" + r"il-(?:explore|research|plan|delegate|code-review|govern|bug-fix|skill-creator)\b")
 FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("local_project_path", _PROJECT_PATH_RE),
+    ("local_developer_path", _PRIVATE_ABS_PATH_RE),
     ("legacy_oil_skill_ref", _LEGACY_OIL_RE),
 )
 TEXT_SCAN_EXTS = {".md", ".py", ".json"}
@@ -74,14 +78,14 @@ def parse_frontmatter(skill_md: Path) -> tuple[dict[str, str], str]:
     return fm, body
 
 
-def extract_heading_slugs(md_path: Path) -> set[str]:
-    """Extract GitHub-style heading anchors (respecting fence lengths & duplicate disambiguation)."""
+def extract_heading_slugs_from_text(text: str) -> set[str]:
+    """Extract GitHub-style heading anchors from Markdown text (respecting fence lengths & duplicates)."""
     slugs: set[str] = set()
     counts: dict[str, int] = {}
     in_fence = False
     fence_char = ""
     fence_len = 0
-    for line in md_path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         fm = FENCE_RE.match(line)
         if fm:
             marker = fm.group(1)
@@ -106,6 +110,10 @@ def extract_heading_slugs(md_path: Path) -> set[str]:
         slug = base if idx == 0 else f"{base}-{idx}"
         slugs.add(slug)
     return slugs
+
+
+def extract_heading_slugs(md_path: Path) -> set[str]:
+    return extract_heading_slugs_from_text(md_path.read_text(encoding="utf-8"))
 
 
 def verify_skills(errors: list[str]) -> None:
@@ -138,6 +146,67 @@ def verify_skills(errors: list[str]) -> None:
             errors.append(f"{skill_md}: missing license field")
 
 
+def _extract_line_targets(line_no_code: str) -> list[str]:
+    targets: list[str] = [m.group(1).strip() for m in MD_LINK_RE.finditer(line_no_code)]
+    for tag_match in HTML_TAG_RE.finditer(line_no_code):
+        attrs = tag_match.group(1)
+        for attr_match in HTML_ATTR_RE.finditer(attrs):
+            attr_name = attr_match.group(1).lower()
+            raw_val = attr_match.group(2).strip()
+            if attr_name == "srcset":
+                for candidate in raw_val.split(","):
+                    parts = candidate.strip().split()
+                    if parts:
+                        targets.append(parts[0])
+            elif raw_val:
+                targets.append(raw_val)
+    return targets
+
+
+def check_markdown_links_in_text(
+    md_path: Path,
+    text: str,
+    errors: list[str],
+    anchor_cache: dict[Path, set[str]],
+    *,
+    label: str | None = None,
+) -> None:
+    display = label or str(md_path.relative_to(REPO_ROOT))
+    self_resolved = md_path.resolve()
+    self_slugs = extract_heading_slugs_from_text(text)
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        fm = FENCE_RE.match(line)
+        if fm:
+            marker = fm.group(1)
+            if not in_fence:
+                in_fence = True
+                fence_char, fence_len = marker[0], len(marker)
+            elif marker[0] == fence_char and len(marker) >= fence_len and not line[fm.end() :].strip():
+                in_fence = False
+                fence_char, fence_len = "", 0
+            continue
+        if in_fence:
+            continue
+        no_code = re.sub(r"`[^`]*`", "", line)
+        for target in _extract_line_targets(no_code):
+            if not target or target.startswith(("http://", "https://", "mailto:", "data:")):
+                continue
+            rel_part, _, anchor = target.partition("#")
+            target_path = (md_path.parent / rel_part).resolve() if rel_part else self_resolved
+            if target_path != self_resolved and not target_path.exists():
+                errors.append(f"{display}:{line_no}: broken link {target!r}")
+                continue
+            if anchor and target_path.suffix.lower() == ".md":
+                slugs = self_slugs if target_path == self_resolved else anchor_cache.setdefault(
+                    target_path, extract_heading_slugs(target_path)
+                )
+                if anchor.lower() not in slugs:
+                    errors.append(f"{display}:{line_no}: missing anchor #{anchor} in {target_path.name}")
+
+
 def verify_markdown_hygiene_and_links(errors: list[str]) -> None:
     anchor_cache: dict[Path, set[str]] = {}
     for md in sorted(REPO_ROOT.rglob("*.md")):
@@ -147,39 +216,7 @@ def verify_markdown_hygiene_and_links(errors: list[str]) -> None:
         if b"\r\n" in raw:
             errors.append(f"{md.relative_to(REPO_ROOT)}: CRLF line endings detected")
         text = raw.decode("utf-8")
-
-        in_fence = False
-        fence_char = ""
-        fence_len = 0
-        for line_no, line in enumerate(text.splitlines(), start=1):
-            fm = FENCE_RE.match(line)
-            if fm:
-                marker = fm.group(1)
-                if not in_fence:
-                    in_fence = True
-                    fence_char, fence_len = marker[0], len(marker)
-                elif marker[0] == fence_char and len(marker) >= fence_len and not line[fm.end() :].strip():
-                    in_fence = False
-                    fence_char, fence_len = "", 0
-                continue
-            if in_fence:
-                continue
-            no_code = re.sub(r"`[^`]*`", "", line)
-            for match in MD_LINK_RE.finditer(no_code):
-                target = match.group(1).strip()
-                if not target or target.startswith(("http://", "https://", "mailto:")):
-                    continue
-                rel_part, _, anchor = target.partition("#")
-                target_path = (md.parent / rel_part).resolve() if rel_part else md.resolve()
-                if not target_path.exists():
-                    errors.append(f"{md.relative_to(REPO_ROOT)}:{line_no}: broken link {target!r}")
-                    continue
-                if anchor and target_path.suffix.lower() == ".md":
-                    slugs = anchor_cache.setdefault(target_path, extract_heading_slugs(target_path))
-                    if anchor.lower() not in slugs:
-                        errors.append(
-                            f"{md.relative_to(REPO_ROOT)}:{line_no}: missing anchor #{anchor} in {target_path.name}"
-                        )
+        check_markdown_links_in_text(md, text, errors, anchor_cache)
 
 
 def scan_forbidden_leaks(errors: list[str]) -> None:
@@ -239,7 +276,7 @@ def run_unittest(errors: list[str]) -> None:
     if not tests_dir.is_dir():
         return
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", str(tests_dir), "-p", "test_*.py", "-v"],
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", str(tests_dir), "-p", "test_*.py", "-v"],
         cwd=str(REPO_ROOT),
         check=False,
     )

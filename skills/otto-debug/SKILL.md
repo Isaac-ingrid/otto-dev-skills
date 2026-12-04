@@ -20,7 +20,7 @@ Find real root causes using verifiable signals—not code-reading guesswork—wh
    - **`L0` Strict Read-Only inquiry** ("why is this failing?"): inspect source, `git status/diff/log`, and user-supplied logs only. Do **not** run side-effecting/cache-writing tests or create scratch harnesses without explicit run/temp authorization. If running a reproducer is required to progress, stop, name the exact loop command, and request permission first.
    - **Approved repro / `L1` scratch harness**: execute repro loops, trace replays, or isolated temp harnesses only after explicit user authorization to run/create temp artifacts.
    - **Approved `L2` instrumentation & fixes**: add/remove `[DEBUG-<session>]` probes and edit code only within authorized scope (`[do-not-edit]` and sibling sites checked). During cleanup, remove **only** the tags and scratch files created during this session.
-   - **`L4` Git traversal (`git bisect`, worktree, checkout)**: delegate all Git branch/history/worktree operations to **`otto-git`** under explicit authorization (never mutate a dirty worktree directly from `otto-debug`).
+   - **`L4` Git traversal (worktree, checkout, `git bisect`)**: never mutate a dirty worktree or switch branches directly from `otto-debug`; delegate worktree creation/cleanup and recovery actions to **`otto-git`**, and request explicit `L4` authorization with clean-tree guardrails before running any commit bisection.
 3. **Evidence before claims**: Do **not** hypothesize fixes before running an authorized repro or explicit sampling signal, and never declare a root cause located or fixed without verified evidence. Escalate concurrency/Ack/crash-recovery races to **`otto-formal-verify`**.
 
 ## 6-Phase Diagnostic Workflow

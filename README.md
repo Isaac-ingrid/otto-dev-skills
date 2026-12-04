@@ -41,13 +41,21 @@ npx skills add Isaac-ingrid/otto-dev-skills
 git clone https://github.com/Isaac-ingrid/otto-dev-skills.git
 ```
 
-### 2. Verify the Suite Locally (Read-Only)
+### 2. Verify the Suite Locally
+
+**Strictly read-only static verification (zero writes, no bytecode cache):**
 
 ```bash
-python scripts/verify_repo.py
+python -B scripts/verify_repo.py --skip-tests
 ```
 
-*Done when:* all 6 collection tests pass (`Ran 6 tests ... OK`) and the command exits `0` with `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures, collection-tests)` without touching your working tree.
+**Full suite verification (adds 6 unit tests):**
+
+```bash
+python -B scripts/verify_repo.py
+```
+
+*Done when:* the read-only check exits `0` with `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures)`; the full run passes all 6 unit tests (`Ran 6 tests ... OK`) and exits `0` without modifying tracked files.
 
 ## Five Core Workflow Skills
 
@@ -75,17 +83,17 @@ The 5 permission classes (`L0`–`L4`, defined in [`phase-boundaries.md`](./skil
 - **`L1` Artifact Draft:** Write only user-named plans, ADRs, `GLOSSARY.md`, handoff files, or isolated logic sketches—never touch production code.
 - **`L2` Scoped Code & Tests:** Edit confirmed modules/tests and run minimal red-green and targeted module suites. Never auto-commit or push.
 - **`L3` Review & Formal Verify:** Hand off diffs to [`otto-code-review`](https://github.com/Isaac-ingrid/otto-code-review) or protocol races/state machines to [`otto-formal-verify`](https://github.com/Isaac-ingrid/otto-formal-verify).
-- **`L4` Git & Release:** Delegate all commits, PRs, ships, worktrees, and `git bisect` operations exclusively to [`otto-git`](https://github.com/Isaac-ingrid/otto-git).
+- **`L4` Git & Release:** Delegate all commits, PRs, ships, recovery, and worktree creation/cleanup exclusively to [`otto-git`](https://github.com/Isaac-ingrid/otto-git).
 
 ### Companion Specialist Division
 
-`otto-dev-skills` is designed with explicit role boundaries alongside 5 standalone specialist repositories (with live host routing verified in fresh sessions via [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md)):
+`otto-dev-skills` is designed with explicit role boundaries alongside 5 standalone specialist repositories (validate live host routing in a fresh session using [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md)):
 
 | Deliverable / Task | Specialist Owner |
 | :--- | :--- |
 | Independent risk-tiered diff review & `--allow` scope checks | [`otto-code-review`](https://github.com/Isaac-ingrid/otto-code-review) |
 | Sweep Grid, Bounded TLA+ with negative controls, E2E receipts | [`otto-formal-verify`](https://github.com/Isaac-ingrid/otto-formal-verify) |
-| Commit, PR/MR, Ship risk brakes, Sync/Clean/Recover, `git bisect` | [`otto-git`](https://github.com/Isaac-ingrid/otto-git) |
+| Commit, PR/MR, Ship risk brakes, Sync/Clean/Recover, worktree lifecycle | [`otto-git`](https://github.com/Isaac-ingrid/otto-git) |
 | Fact-preserving prose editing & voice polish on existing drafts | [`otto-humanize`](https://github.com/Isaac-ingrid/otto-humanize) |
 | Visual UI layout, in-app chart ergonomics/a11y, Chrome DevTools QA | `otto-ui-craft` (local/standalone UI craft skill) |
 
@@ -109,8 +117,8 @@ Use otto-dev to generate a redacted cross-window handoff with HEAD SHA, checks r
 
 Repositories can declare one optional `## otto-dev` section in root `AGENTS.md` or `CLAUDE.md` (compatible with `oil-dev` and `dev-profile` headings). Both [`otto-git`](https://github.com/Isaac-ingrid/otto-git) and [`otto-code-review`](https://github.com/Isaac-ingrid/otto-code-review) validate their local implementations against identical copies of [`spec/fixtures/profile-fixtures.json`](./spec/fixtures/profile-fixtures.json)—keeping zero runtime cross-repo imports.
 
-- **Trusted baseline loading:** Reads from resolved `<base_ref>` first (falling back to `HEAD` when no explicit `--base` is given), unioning `AGENTS.md` + `CLAUDE.md` globs fail-closed.
-- **Deterministic matching:** Preserves leading dots (`.github/**`), runs `O(M · K)` segment-DP for arbitrarily chained `/**/`, applies case-insensitive blocking on `do-not-edit`, and fails closed in `otto-git` on the 5 enumerated undecidable `do-not-edit` rule classes.
+- **Trusted baseline loading:** Reads from resolved `<base_ref>` first (falling back to `HEAD` when no explicit `--base` is given), unioning `AGENTS.md` + `CLAUDE.md` globs fail-closed. Candidate files exceeding the `200,000`-byte cap or failing to read never silently truncate or fall back to the working tree (`otto-git` hard-blocks; `otto-code-review` marks `trusted_base_ref_incomplete`).
+- **Deterministic matching:** Preserves leading dots (`.github/**`), runs `O(M · K)` segment-DP for arbitrarily chained `/**/`, validates bracket classes per path segment, applies case-insensitive blocking on `do-not-edit`, and fails closed in `otto-git` on undecidable patterns or unclosed/mixed backtick syntax errors.
 - **Metadata only:** Command fields (`quick-test`, `full-test`, `merge-gate`) never grant execution permission under strict `L0` read-only instructions.
 
 <details>
@@ -138,7 +146,7 @@ See the full normative contract in [`spec/otto-dev-profile.md`](./spec/otto-dev-
 - **Not a fit for:** Autonomous end-to-end "code + merge while unattended" pipelines, visual UI prototyping (use `otto-ui-craft`), or GitHub homepage SVG redesigns (use `polish-github-readme`).
 - **Host explicit-invocation note:** Hosts whose `SKILL.md` frontmatter supports only `name` and `description` cannot hard-lock manual-only triggers in metadata. `otto-dev` and `otto-spec` enforce explicit boundaries via narrowed descriptions; verify live routing in a fresh host session with [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md) (20 positives, 8 negatives, 2 cold-start handoffs, 5 blind natural-language probes).
 - **Local-first & privacy:** All verification scripts run offline with Python 3.10+ stdlib only and send zero code outside your active agent session. Handoff templates redact tokens, private remote URLs, and raw auth headers, recording env var names only.
-- **Verification scope:** All 6 collection tests, `verify_repo.py`, and standalone isolated CI runs (no sibling repos) are verified on Windows (Python 3.10+); macOS and Linux have no platform-specific assumptions in code and await live hardware verification.
+- **Verification scope:** All 6 collection tests, `verify_repo.py`, and isolated local runs without sibling repositories are verified on Windows (Python 3.10+); macOS, Linux, and fresh-session live host routing await hardware/session verification.
 
 <details>
 <summary><strong>Repository layout (click to expand)</strong></summary>
