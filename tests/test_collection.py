@@ -89,6 +89,27 @@ class CollectionTests(unittest.TestCase):
         self.assertFalse(any("R0lGOD" in e for e in link_errors))
         self.assertFalse(any("plain=1" in e or "%2E" in e for e in link_errors))
 
+    def test_invalid_url_reports_location_and_continues_link_checks(self) -> None:
+        for target in ("http://[broken", "//[broken"):
+            with self.subTest(target=target):
+                text = (
+                    "# Valid Heading\n"
+                    f'<a href="{target}">Invalid URL</a>\n'
+                    '<a href="#missing-after-invalid-url">Missing Anchor</a>\n'
+                    '<a href="./README.md?plain=1">Valid Link</a>\n'
+                )
+                errors: list[str] = []
+                vr.check_markdown_links_in_text(
+                    REPO_ROOT / "README.md", text, errors, {}, label="synthetic.md"
+                )
+                self.assertEqual(len(errors), 2)
+                self.assertTrue(errors[0].startswith("synthetic.md:2: invalid URL "))
+                self.assertIn(repr(target), errors[0])
+                self.assertEqual(
+                    errors[1],
+                    "synthetic.md:3: missing anchor #missing-after-invalid-url in README.md",
+                )
+
     def test_fixtures_schema_and_optional_sibling_hash_parity(self) -> None:
         errors: list[str] = []
         warnings: list[str] = []

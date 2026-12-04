@@ -272,7 +272,11 @@ def check_markdown_links_in_text(
     for line_no, target in targets:
         if not target:
             continue
-        parsed = urlsplit(target)
+        try:
+            parsed = urlsplit(target)
+        except ValueError:
+            errors.append(f"{display}:{line_no}: invalid URL {target!r}")
+            continue
         if parsed.scheme.lower() in {"http", "https", "mailto", "data", "tel", "javascript"} or parsed.netloc:
             continue
         decoded_path = unquote(parsed.path)
