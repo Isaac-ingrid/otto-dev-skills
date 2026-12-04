@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 if sys.version_info < (3, 10):
     sys.stderr.write("Error: Python 3.10 or higher is required.\n")
@@ -151,6 +152,50 @@ def verify_skills(errors: list[str]) -> None:
             errors.append(f"{skill_md}: missing license field")
 
 
+def _parse_srcset_urls(raw_val: str) -> list[str]:
+    """Parse HTML srcset candidates without splitting commas inside data: URLs."""
+    urls: list[str] = []
+    i = 0
+    n = len(raw_val)
+    while i < n:
+        while i < n and (raw_val[i].isspace() or raw_val[i] == ","):
+            i += 1
+        if i >= n:
+            break
+        is_data = raw_val[i : i + 5].lower() == "data:"
+        start = i
+        if is_data:
+            while i < n and not raw_val[i].isspace():
+                i += 1
+            url = raw_val[start:i]
+            if url.endswith(","):
+                urls.append(url[:-1])
+                continue
+            urls.append(url)
+        else:
+            while i < n and not raw_val[i].isspace() and raw_val[i] != ",":
+                i += 1
+            url = raw_val[start:i]
+            if url:
+                urls.append(url)
+            if i < n and raw_val[i] == ",":
+                i += 1
+                continue
+        # Skip optional descriptor up to the next candidate comma (respecting parentheses)
+        paren_depth = 0
+        while i < n:
+            ch = raw_val[i]
+            if ch == "(":
+                paren_depth += 1
+            elif ch == ")" and paren_depth > 0:
+                paren_depth -= 1
+            elif ch == "," and paren_depth == 0:
+                i += 1
+                break
+            i += 1
+    return urls
+
+
 class _HTMLLinkExtractor(HTMLParser):
     """Extract local href/src/srcset targets from full HTML tags (multiline & unquoted safe)."""
 
@@ -171,10 +216,8 @@ class _HTMLLinkExtractor(HTMLParser):
                 continue
             val = raw_val.strip()
             if key == "srcset":
-                for candidate in val.split(","):
-                    parts = candidate.strip().split()
-                    if parts:
-                        self.targets.append((line_no, parts[0]))
+                for url in _parse_srcset_urls(val):
+                    self.targets.append((line_no, url))
             elif val:
                 self.targets.append((line_no, val))
 
@@ -227,19 +270,25 @@ def check_markdown_links_in_text(
     targets.extend(parser.targets)
 
     for line_no, target in targets:
-        if not target or target.startswith(("http://", "https://", "mailto:", "data:")):
+        if not target:
             continue
-        rel_part, _, anchor = target.partition("#")
-        target_path = (md_path.parent / rel_part).resolve() if rel_part else self_resolved
+        parsed = urlsplit(target)
+        if parsed.scheme.lower() in {"http", "https", "mailto", "data", "tel", "javascript"} or parsed.netloc:
+            continue
+        decoded_path = unquote(parsed.path)
+        decoded_anchor = unquote(parsed.fragment)
+        if not decoded_path and not decoded_anchor:
+            continue
+        target_path = (md_path.parent / decoded_path).resolve() if decoded_path else self_resolved
         if target_path != self_resolved and not target_path.exists():
             errors.append(f"{display}:{line_no}: broken link {target!r}")
             continue
-        if anchor and target_path.suffix.lower() == ".md":
+        if decoded_anchor and target_path.suffix.lower() == ".md":
             slugs = self_slugs if target_path == self_resolved else anchor_cache.setdefault(
                 target_path, extract_heading_slugs(target_path)
             )
-            if anchor.lower() not in slugs:
-                errors.append(f"{display}:{line_no}: missing anchor #{anchor} in {target_path.name}")
+            if decoded_anchor.lower() not in slugs:
+                errors.append(f"{display}:{line_no}: missing anchor #{decoded_anchor} in {target_path.name}")
 
 
 def verify_markdown_hygiene_and_links(errors: list[str]) -> None:

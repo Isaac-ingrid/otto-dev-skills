@@ -62,11 +62,14 @@ class CollectionTests(unittest.TestCase):
         self.assertNotIn("fake-still-inside", slugs)
 
         # In-memory verification of HTMLParser link extraction:
-        # catches broken anchors, srcset, multiline <img>, unquoted src, and ignores data-src
+        # catches broken anchors, srcset, multiline <img>, unquoted src, mixed data-URL+local srcset,
+        # ignores data-src, and accepts local ?query and percent-encoded paths
         bad_doc = (
             "# Valid Heading\n\n"
+            '<a href="./README.md?plain=1">Valid Query</a>\n'
+            '<a href="./README%2Emd">Valid Percent Encoded</a>\n'
             '<a href="#missing-anchor">Bad Anchor</a>\n'
-            '<picture><source srcset="./assets/readme/missing-dark.svg 1x">'
+            '<picture><source srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== 1x, ./assets/readme/missing-dark.svg 2x">'
             '<img\n  alt="multiline"\n  data-src="./assets/readme/ignored-data-src.svg"\n'
             "  src=./assets/readme/missing-unquoted.svg></picture>\n"
         )
@@ -83,6 +86,8 @@ class CollectionTests(unittest.TestCase):
         self.assertTrue(any("missing-dark.svg" in e for e in link_errors))
         self.assertTrue(any("missing-unquoted.svg" in e for e in link_errors))
         self.assertFalse(any("ignored-data-src.svg" in e for e in link_errors))
+        self.assertFalse(any("R0lGOD" in e for e in link_errors))
+        self.assertFalse(any("plain=1" in e or "%2E" in e for e in link_errors))
 
     def test_fixtures_schema_and_optional_sibling_hash_parity(self) -> None:
         errors: list[str] = []
