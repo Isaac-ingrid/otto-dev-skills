@@ -64,7 +64,7 @@ python -B scripts/verify_repo.py
 | **[`otto-dev`](./skills/otto-dev/SKILL.md)** | Explicit-only (description-constrained) | Suite navigation, redacted cross-session handoff, on-demand unfamiliar-repo recon, primary-source research, and session retro | `L0` (optional approved `L1`) |
 | **[`otto-spec`](./skills/otto-spec/SKILL.md)** | Explicit design-first (`design first` / `grill me` / `先定方案`) | Verify source facts before asking, grill trade-offs, lock interfaces/seams/slices, optional approved logic-only sketch | `L0` (optional approved `L1`) |
 | **[`otto-build`](./skills/otto-build/SKILL.md)** | Narrow auto-trigger | Short direct path for 1–2 file edits; deep-module vocabulary and seam-first vertical TDD for new modules; serial by default | `L0` + `L2` |
-| **[`otto-debug`](./skills/otto-debug/SKILL.md)** | Narrow auto-trigger | Secret-redacted tight feedback loop gated by run permission, 3–5 falsifiable hypotheses, root-cause fix, and minimal regression test | `L0` inspect -> approved `L1`/`L2` |
+| **[`otto-debug`](./skills/otto-debug/SKILL.md)** | Narrow auto-trigger | Secret-redacted tight feedback loop gated by run permission, 3–5 falsifiable hypotheses, root-cause fix, and minimal regression test | `L0` inspect (approved `L1`/`L2`) |
 | **[`otto-docs`](./skills/otto-docs/SKILL.md)** | Narrow auto-trigger | Technical guides, API/CLI contracts, source-verified runnable examples, link-safe refactors, and concise inline Mermaid diagrams | `L0` + doc-scope edits |
 
 ## Collaboration and Permission Boundaries
@@ -95,7 +95,7 @@ The 5 permission classes (`L0`–`L4`, defined in [`phase-boundaries.md`](./skil
 | Sweep Grid, Bounded TLA+ with negative controls, E2E receipts | [`otto-formal-verify`](https://github.com/Isaac-ingrid/otto-formal-verify) |
 | Commit, PR/MR, Ship risk brakes, Sync/Clean/Recover, worktree lifecycle | [`otto-git`](https://github.com/Isaac-ingrid/otto-git) |
 | Fact-preserving prose editing & voice polish on existing drafts | [`otto-humanize`](https://github.com/Isaac-ingrid/otto-humanize) |
-| Visual UI layout, in-app chart ergonomics/a11y, Chrome DevTools QA | `otto-ui-craft` (local/standalone UI craft skill) |
+| Visual UI layout, in-app chart ergonomics/a11y, Chrome DevTools QA | [`otto-ui-craft`](https://github.com/Isaac-ingrid/otto-ui-craft) |
 
 ## Usage Examples
 
@@ -143,7 +143,7 @@ See the full normative contract in [`spec/otto-dev-profile.md`](./spec/otto-dev-
 ## Boundaries, Privacy and Compatibility
 
 - **When to use:** You want explicit permission stop gates, testable seams, redacted cross-window resumption, and a single project profile shared with `otto-code-review` and `otto-git`.
-- **Not a fit for:** Autonomous end-to-end "code + merge while unattended" pipelines, visual UI prototyping (use `otto-ui-craft`), or GitHub homepage SVG redesigns (use `polish-github-readme`).
+- **Not a fit for:** Autonomous end-to-end "code + merge while unattended" pipelines, visual UI prototyping (use [`otto-ui-craft`](https://github.com/Isaac-ingrid/otto-ui-craft)), or GitHub homepage SVG redesigns (use [`polish-github-readme`](https://github.com/Isaac-ingrid/polish-github-readme)).
 - **Host explicit-invocation note:** Hosts whose `SKILL.md` frontmatter supports only `name` and `description` cannot hard-lock manual-only triggers in metadata. `otto-dev` and `otto-spec` enforce explicit boundaries via narrowed descriptions; verify live routing in a fresh host session with [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md) (20 positives, 8 negatives, 2 cold-start handoffs, 5 blind natural-language probes).
 - **Local-first & privacy:** All verification scripts run offline with Python 3.10+ stdlib only and send zero code outside your active agent session. Handoff templates redact tokens, private remote URLs, and raw auth headers, recording env var names only.
 - **Verification scope:** The collection unit tests, `verify_repo.py`, and isolated local runs without sibling repositories are verified on Windows (Python 3.10+); macOS, Linux, and fresh-session live host routing await hardware/session verification.
@@ -157,7 +157,9 @@ To update the paired artwork, see [README SVG theme checks](./assets/readme/THEM
 otto-dev-skills/
 ├── README.md / README.zh-CN.md      # Bilingual repository homepages
 ├── LICENSE                          # MIT License
-├── assets/readme/{en,zh-CN}/        # Adaptive light/dark SVGs (pinned prussian-indigo palette)
+├── assets/readme/
+│   ├── THEME.md / dark-palette.json # Reproducible light-to-dark SVG theme map & check
+│   └── {en,zh-CN}/                  # Adaptive light/dark SVGs (pinned prussian-indigo palette)
 ├── spec/
 │   ├── otto-dev-profile.md          # Single-source otto-dev Profile v1 contract
 │   └── fixtures/profile-fixtures.json # Cross-repo behavioral test fixtures

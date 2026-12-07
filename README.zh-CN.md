@@ -64,7 +64,7 @@ python -B scripts/verify_repo.py
 | **[`otto-dev`](./skills/otto-dev/SKILL.md)** | 显式使用（描述约束） | 套件导航、脱敏跨窗交接单、点名执行陌生大仓只读盘点、一手源调研与会话复盘 | `L0`（按需授权 `L1`） |
 | **[`otto-spec`](./skills/otto-spec/SKILL.md)** | 显式设计前置（`design first` / `grill me` / `先定方案`） | 先查源码核实事实、追问取舍、锁定接口/接缝/切片、按需写隔离纯逻辑草模 | `L0`（按需授权 `L1`） |
 | **[`otto-build`](./skills/otto-build/SKILL.md)** | 窄自动触发 | 1–2 文件小改直走短路径；新模块启用深模块词汇与接缝优先纵向 TDD；默认串行 | `L0` + `L2` |
-| **[`otto-debug`](./skills/otto-debug/SKILL.md)** | 窄自动触发 | 先脱敏 `<REDACTED>`，先 `L0` 查证并按运行授权建反馈闭环、列 3–5 条可证伪假设、落根因回归 | `L0` 查证 -> 授权 `L1`/`L2` |
+| **[`otto-debug`](./skills/otto-debug/SKILL.md)** | 窄自动触发 | 先脱敏 `<REDACTED>`，先 `L0` 查证并按运行授权建反馈闭环、列 3–5 条可证伪假设、落根因回归 | `L0` 查证（按需授权 `L1`/`L2`） |
 | **[`otto-docs`](./skills/otto-docs/SKILL.md)** | 窄自动触发 | 技术指南、API/CLI 契约、源码核验示例、迁移保链/锚点以及文内简洁 Mermaid 图 | `L0` + 文档范围编辑 |
 
 ## 协作流向与权限边界
@@ -95,7 +95,7 @@ python -B scripts/verify_repo.py
 | Sweep Grid 穷举、有界 TLA+ 双负向对照、隔离实证收据 | [`otto-formal-verify`](https://github.com/Isaac-ingrid/otto-formal-verify) |
 | Commit、PR/MR、Ship 风险刹车、Sync/Clean/Recover、Worktree 生命周期 | [`otto-git`](https://github.com/Isaac-ingrid/otto-git) |
 | 不改技术事实的中英文正文润色与声线去 AI 味 | [`otto-humanize`](https://github.com/Isaac-ingrid/otto-humanize) |
-| 视觉 UI 布局、应用内图表交互/可访问性、Chrome DevTools 验收 | `otto-ui-craft`（本地/独立 UI 工艺 Skill） |
+| 视觉 UI 布局、应用内图表交互/可访问性、Chrome DevTools 验收 | [`otto-ui-craft`](https://github.com/Isaac-ingrid/otto-ui-craft) |
 
 ## 使用示例
 
@@ -143,7 +143,7 @@ python -B scripts/verify_repo.py
 ## 适用边界、隐私与兼容性
 
 - **适用场景：** 希望给日常编码 Agent 加上显式权限停止点、接缝优先测试纪律、跨窗脱敏续跑与统一项目护栏规则的个人或团队工程流。
-- **不适用场景：** 无人值守全自动改码并直接合入主干、视觉 UI 原型打磨（请用 `otto-ui-craft`）或 GitHub 首页视觉改版（请用 `polish-github-readme`）。
+- **不适用场景：** 无人值守全自动改码并直接合入主干、视觉 UI 原型打磨（请用 [`otto-ui-craft`](https://github.com/Isaac-ingrid/otto-ui-craft)）或 GitHub 首页视觉改版（请用 [`polish-github-readme`](https://github.com/Isaac-ingrid/polish-github-readme)）。
 - **宿主显式调用说明：** 若宿主 `SKILL.md` frontmatter 仅识别 `name` 与 `description` 而无手动锁定开关，`otto-dev` 与 `otto-spec` 通过收窄描述约束触发；请在新会话用 [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md) 实测（含 20 正例、8 反例、2 组冷启动交接与 5 条盲测）。
 - **本地优先与隐私：** 校验脚本仅依赖 Python 3.10+ 标准库、完全离线运行，不向当前会话外发送任何代码。Handoff 模板强制脱敏密钥、私密远端 URL 与认证头，仅记录所需环境变量名。
 - **实测覆盖范围：** 集合单测、`verify_repo.py` 与脱离邻仓的独立本地运行均已在 Windows（Python 3.10+）实跑通过；macOS、Linux 与新会话宿主触发隔离待实机验证。
@@ -157,7 +157,9 @@ python -B scripts/verify_repo.py
 otto-dev-skills/
 ├── README.md / README.zh-CN.md      # 双语首页文档
 ├── LICENSE                          # MIT 许可证
-├── assets/readme/{en,zh-CN}/        # 亮暗自适应 SVG（锁定 prussian-indigo 配色）
+├── assets/readme/
+│   ├── THEME.md / dark-palette.json # 可复现的亮暗 SVG 配色映射与校验说明
+│   └── {en,zh-CN}/                  # 亮暗自适应 SVG（锁定 prussian-indigo 配色）
 ├── spec/
 │   ├── otto-dev-profile.md          # otto-dev Profile v1 单一规范源
 │   └── fixtures/profile-fixtures.json # 跨仓共享行为测试夹具
