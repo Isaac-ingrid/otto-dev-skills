@@ -157,7 +157,7 @@ To update the paired artwork, see [README SVG theme checks](./assets/readme/THEM
 otto-dev-skills/
 ├── README.md / README.zh-CN.md      # Bilingual repository homepages
 ├── LICENSE                          # MIT License
-├── assets/readme/{en,zh-CN}/        # Adaptive light/dark SVGs (custom palette)
+├── assets/readme/{en,zh-CN}/        # Adaptive light/dark SVGs (pinned prussian-indigo palette)
 ├── spec/
 │   ├── otto-dev-profile.md          # Single-source otto-dev Profile v1 contract
 │   └── fixtures/profile-fixtures.json # Cross-repo behavioral test fixtures

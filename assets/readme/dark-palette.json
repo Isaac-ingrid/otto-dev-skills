@@ -12,9 +12,16 @@
     "#FFFFFF": "#161B24"
   },
   "roles": {
+    "accent-text": {
+      "fill": "#8BA8DE"
+    },
     "focal-card": {
       "fill": "#161B24",
       "stroke": "#33415C"
+    },
+    "reticle": {
+      "fill": "#161B24",
+      "stroke": "#8BA8DE"
     }
   }
 }

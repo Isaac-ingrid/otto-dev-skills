@@ -157,7 +157,7 @@ python -B scripts/verify_repo.py
 otto-dev-skills/
 ├── README.md / README.zh-CN.md      # 双语首页文档
 ├── LICENSE                          # MIT 许可证
-├── assets/readme/{en,zh-CN}/        # 亮暗自适应 SVG（自定义配色）
+├── assets/readme/{en,zh-CN}/        # 亮暗自适应 SVG（锁定 prussian-indigo 配色）
 ├── spec/
 │   ├── otto-dev-profile.md          # otto-dev Profile v1 单一规范源
 │   └── fixtures/profile-fixtures.json # 跨仓共享行为测试夹具

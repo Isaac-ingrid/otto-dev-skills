@@ -1,6 +1,6 @@
 # README SVG theme checks
 
-Edit the `*-light.svg` masters. The checked-in `*-dark.svg` files use this repository’s [custom palette](dark-palette.json), not a built-in preset. The palette reproduces the existing artwork, including the `focal-card` overrides.
+Edit the `*-light.svg` masters. The checked-in `*-dark.svg` files match the `prussian-indigo` palette, pinned locally in [dark-palette.json](dark-palette.json) (including the `focal-card`, `reticle`, and `accent-text` role overrides) so checks stay reproducible even if upstream presets change.
 
 From the `otto-dev-skills` root, run this in Bash (Git Bash on Windows). It defaults to a sibling checkout of `polish-github-readme`; set `THEME_SVG` to the script path if the checkout is elsewhere. The command was verified with [this revision of `theme_svg.py`](https://github.com/Isaac-ingrid/polish-github-readme/blob/9c9163f17503a3367c3574aabc5167287609d29c/skills/polish-github-readme/scripts/theme_svg.py).
 

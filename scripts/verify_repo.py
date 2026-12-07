@@ -30,6 +30,12 @@ HTML_LINK_ATTRS: dict[str, frozenset[str]] = {
     "img": frozenset({"src", "srcset"}),
     "source": frozenset({"src", "srcset"}),
 }
+ALLOWED_EXTERNAL_SCHEMES: frozenset[str] = frozenset({"http", "https", "mailto", "data", "tel", "javascript"})
+WINDOWS_RESERVED_NAMES: frozenset[str] = frozenset(
+    {"con", "prn", "aux", "nul"}
+    | {f"com{i}" for i in range(1, 10)}
+    | {f"lpt{i}" for i in range(1, 10)}
+)
 
 # Check for accidental local developer machine paths or legacy unmigrated skill names across text files
 _PRIVATE_ABS_PATH_RE = re.compile(
@@ -243,9 +249,11 @@ def check_markdown_links_in_text(
     anchor_cache: dict[Path, set[str]],
     *,
     label: str | None = None,
+    repo_root: Path | None = None,
 ) -> None:
     display = label or str(md_path.relative_to(REPO_ROOT))
     self_resolved = md_path.resolve()
+    root_resolved = (repo_root or REPO_ROOT).resolve()
     self_slugs = extract_heading_slugs_from_text(text)
     cleaned_lines = _strip_fences_and_inline_code(text)
 
@@ -267,20 +275,49 @@ def check_markdown_links_in_text(
         except ValueError:
             errors.append(f"{display}:{line_no}: invalid URL {target!r}")
             continue
-        if parsed.scheme.lower() in {"http", "https", "mailto", "data", "tel", "javascript"} or parsed.netloc:
+        scheme = parsed.scheme.lower()
+        if scheme in ALLOWED_EXTERNAL_SCHEMES or (not scheme and parsed.netloc):
+            continue
+        if scheme:
+            errors.append(f"{display}:{line_no}: unsupported URL scheme {target!r}")
             continue
         decoded_path = unquote(parsed.path)
         decoded_anchor = unquote(parsed.fragment)
+        if "\x00" in decoded_path or "\x00" in decoded_anchor:
+            errors.append(f"{display}:{line_no}: invalid URL {target!r}")
+            continue
         if not decoded_path and not decoded_anchor:
             continue
-        target_path = (md_path.parent / decoded_path).resolve() if decoded_path else self_resolved
+        if decoded_path:
+            if decoded_path.startswith("/") or "\\" in decoded_path:
+                errors.append(f"{display}:{line_no}: non-relative local link {target!r}")
+                continue
+            raw_parts = [p for p in decoded_path.split("/") if p and p != "."]
+            if any(part.split(".", 1)[0].lower() in WINDOWS_RESERVED_NAMES for part in raw_parts):
+                errors.append(f"{display}:{line_no}: invalid local path {target!r}")
+                continue
+        try:
+            target_path = (md_path.parent / decoded_path).resolve() if decoded_path else self_resolved
+        except (ValueError, OSError):
+            errors.append(f"{display}:{line_no}: invalid URL {target!r}")
+            continue
+        if not target_path.is_relative_to(root_resolved):
+            errors.append(f"{display}:{line_no}: link escapes repository root {target!r}")
+            continue
         if target_path != self_resolved and not target_path.exists():
             errors.append(f"{display}:{line_no}: broken link {target!r}")
             continue
         if decoded_anchor and target_path.suffix.lower() == ".md":
-            slugs = self_slugs if target_path == self_resolved else anchor_cache.setdefault(
-                target_path, extract_heading_slugs(target_path)
-            )
+            if target_path != self_resolved and not target_path.is_file():
+                errors.append(f"{display}:{line_no}: anchor target is not a file {target!r}")
+                continue
+            try:
+                slugs = self_slugs if target_path == self_resolved else anchor_cache.setdefault(
+                    target_path, extract_heading_slugs(target_path)
+                )
+            except (OSError, UnicodeDecodeError):
+                errors.append(f"{display}:{line_no}: unreadable markdown target {target!r}")
+                continue
             if decoded_anchor.lower() not in slugs:
                 errors.append(f"{display}:{line_no}: missing anchor #{decoded_anchor} in {target_path.name}")
 
@@ -316,17 +353,26 @@ def verify_scripts_and_fixtures(errors: list[str], warnings: list[str]) -> None:
         if b"\r\n" in py.read_bytes():
             errors.append(f"{py.relative_to(REPO_ROOT)}: CRLF line endings detected")
 
+    for jf in sorted(REPO_ROOT.rglob("*.json")):
+        if ".git" in jf.parts or "__pycache__" in jf.parts or "node_modules" in jf.parts:
+            continue
+        raw_json = jf.read_bytes()
+        rel_json = jf.relative_to(REPO_ROOT)
+        if b"\r\n" in raw_json:
+            errors.append(f"{rel_json}: CRLF line endings detected")
+        try:
+            json.loads(raw_json.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(f"{rel_json}: invalid JSON: {exc}")
+
     fixtures_path = REPO_ROOT / "spec" / "fixtures" / "profile-fixtures.json"
     if not fixtures_path.is_file():
         errors.append(f"missing fixtures file: {fixtures_path}")
         return
     raw = fixtures_path.read_bytes()
-    if b"\r\n" in raw:
-        errors.append("spec/fixtures/profile-fixtures.json: CRLF line endings detected")
     try:
         data = json.loads(raw.decode("utf-8"))
-    except json.JSONDecodeError as exc:
-        errors.append(f"invalid fixtures JSON: {exc}")
+    except (UnicodeDecodeError, json.JSONDecodeError):
         return
 
     for key in ("fixtures_version", "parse_cases", "file_limit_cases", "glob_cases", "invalid_do_not_edit_cases", "merge_cases"):

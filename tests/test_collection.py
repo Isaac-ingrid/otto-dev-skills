@@ -107,7 +107,7 @@ class CollectionTests(unittest.TestCase):
                 self.assertEqual(errors, ["synthetic.md:1: broken link './missing.svg'"])
 
     def test_invalid_url_reports_location_and_continues_link_checks(self) -> None:
-        for target in ("http://[broken", "//[broken"):
+        for target in ("http://[broken", "//[broken", "./foo%00bar.md", "#bad%00anchor"):
             with self.subTest(target=target):
                 text = (
                     "# Valid Heading\n"
@@ -126,6 +126,55 @@ class CollectionTests(unittest.TestCase):
                     errors[1],
                     "synthetic.md:3: missing anchor #missing-after-invalid-url in README.md",
                 )
+
+    def test_rejects_unsupported_schemes_repo_escapes_and_reserved_paths(self) -> None:
+        cases = [
+            ("file:README.md", "unsupported URL scheme"),
+            ("custom:README.md", "unsupported URL scheme"),
+            ("foo:", "unsupported URL scheme"),
+            ("/etc/passwd", "non-relative local link"),
+            ("..\\README.md", "non-relative local link"),
+            ("../../outside.md", "link escapes repository root"),
+            ("NUL", "invalid local path"),
+            ("con.md", "invalid local path"),
+        ]
+        for target, expected_phrase in cases:
+            with self.subTest(target=target):
+                errors: list[str] = []
+                vr.check_markdown_links_in_text(
+                    REPO_ROOT / "README.md",
+                    f'<a href="{target}">Bad</a>',
+                    errors,
+                    {},
+                    label="synthetic.md",
+                )
+                self.assertEqual(len(errors), 1, f"expected 1 error for {target!r}, got {errors}")
+                self.assertIn(expected_phrase, errors[0])
+
+        # Protocol-relative external URL remains allowed
+        ext_errors: list[str] = []
+        vr.check_markdown_links_in_text(
+            REPO_ROOT / "README.md",
+            '<img src="//cdn.example.com/logo.svg">',
+            ext_errors,
+            {},
+            label="synthetic.md",
+        )
+        self.assertEqual(ext_errors, [])
+
+    def test_dark_palette_covers_all_svg_theme_roles(self) -> None:
+        palette_path = REPO_ROOT / "assets" / "readme" / "dark-palette.json"
+        palette = json.loads(palette_path.read_text(encoding="utf-8"))
+        declared_roles = set((palette.get("roles") or {}).keys())
+        used_roles: set[str] = set()
+        for svg in sorted((REPO_ROOT / "assets" / "readme").rglob("*-light.svg")):
+            used_roles.update(re.findall(r'data-theme-role="([^"]+)"', svg.read_text(encoding="utf-8")))
+        self.assertTrue(used_roles, "expected at least one data-theme-role in light SVGs")
+        self.assertLessEqual(
+            used_roles,
+            declared_roles,
+            f"dark-palette.json missing roles used in light SVGs: {sorted(used_roles - declared_roles)}",
+        )
 
     def test_fixtures_schema_and_optional_sibling_hash_parity(self) -> None:
         errors: list[str] = []
