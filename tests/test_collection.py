@@ -89,6 +89,23 @@ class CollectionTests(unittest.TestCase):
         self.assertFalse(any("R0lGOD" in e for e in link_errors))
         self.assertFalse(any("plain=1" in e or "%2E" in e for e in link_errors))
 
+    def test_srcset_preserves_url_commas_and_checks_following_candidates(self) -> None:
+        for srcset in (
+            "./assets/readme/en/architecture-light.svg?v=1,2 1x, ./missing.svg 2x",
+            "./assets/readme/en/architecture-light.svg?v=1,2, ./missing.svg 2x",
+            "data:image/gif;base64,AAAA,\t./missing.svg 2x",
+        ):
+            with self.subTest(srcset=srcset):
+                errors: list[str] = []
+                vr.check_markdown_links_in_text(
+                    REPO_ROOT / "README.md",
+                    f'<source srcset="{srcset}">',
+                    errors,
+                    {},
+                    label="synthetic.md",
+                )
+                self.assertEqual(errors, ["synthetic.md:1: broken link './missing.svg'"])
+
     def test_invalid_url_reports_location_and_continues_link_checks(self) -> None:
         for target in ("http://[broken", "//[broken"):
             with self.subTest(target=target):

@@ -7,7 +7,7 @@ A fast, sharp pass/fail signal turns debugging from guessing into systematic fal
 1. **Seam unit/integration test**: Drives the failing public boundary with minimal setup.
 2. **CLI / API fixture replay**: Replays a captured, redacted JSON payload, stdin input, or request against the handler in isolation.
 3. **Trace / event replay**: Saves an anonymized production sequence (without auth headers or secrets) and steps through the exact transition order locally.
-4. **Differential / Bisect check (permission-gated)**: Run identical input through old vs new versions or baseline vs candidate config. Never mutate the active dirty working tree or run `git bisect` directly from `otto-debug`—hand off `git bisect` / clean-worktree setup to **`otto-git`** under explicit user authorization (`L4`).
+4. **Differential / Bisect check (permission-gated)**: With run authorization, use the same input against already-available old and new versions or baseline and candidate configs. If that does not narrow the regression and Git bisection is needed, follow the [L4 Git traversal boundary](../SKILL.md#non-negotiable-rules--permission-gates).
 5. **Performance timing baseline**: Uses wall-clock / profiler / query-plan measurement across N warm runs before touching any code; random logging distorts hot-path timings.
 6. **Minimal browser script**: Drives real DOM/network flows headless when the defect lives in rendered UI state or browser event timing.
 

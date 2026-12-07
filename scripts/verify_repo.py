@@ -153,43 +153,34 @@ def verify_skills(errors: list[str]) -> None:
 
 
 def _parse_srcset_urls(raw_val: str) -> list[str]:
-    """Parse HTML srcset candidates without splitting commas inside data: URLs."""
+    """Extract candidate URLs using HTML srcset token boundaries, without validating descriptors."""
+    # https://html.spec.whatwg.org/multipage/images.html#parsing-a-srcset-attribute
+    ascii_whitespace = " \t\n\r\f"
     urls: list[str] = []
     i = 0
     n = len(raw_val)
     while i < n:
-        while i < n and (raw_val[i].isspace() or raw_val[i] == ","):
+        while i < n and (raw_val[i] in ascii_whitespace or raw_val[i] == ","):
             i += 1
         if i >= n:
             break
-        is_data = raw_val[i : i + 5].lower() == "data:"
         start = i
-        if is_data:
-            while i < n and not raw_val[i].isspace():
-                i += 1
-            url = raw_val[start:i]
-            if url.endswith(","):
-                urls.append(url[:-1])
-                continue
-            urls.append(url)
-        else:
-            while i < n and not raw_val[i].isspace() and raw_val[i] != ",":
-                i += 1
-            url = raw_val[start:i]
-            if url:
-                urls.append(url)
-            if i < n and raw_val[i] == ",":
-                i += 1
-                continue
-        # Skip optional descriptor up to the next candidate comma (respecting parentheses)
-        paren_depth = 0
+        while i < n and raw_val[i] not in ascii_whitespace:
+            i += 1
+        token = raw_val[start:i]
+        urls.append(token.rstrip(","))
+        if token.endswith(","):
+            continue
+
+        # Skip descriptors up to the next comma outside parentheses.
+        in_parens = False
         while i < n:
             ch = raw_val[i]
             if ch == "(":
-                paren_depth += 1
-            elif ch == ")" and paren_depth > 0:
-                paren_depth -= 1
-            elif ch == "," and paren_depth == 0:
+                in_parens = True
+            elif ch == ")":
+                in_parens = False
+            elif ch == "," and not in_parens:
                 i += 1
                 break
             i += 1
@@ -214,11 +205,10 @@ class _HTMLLinkExtractor(HTMLParser):
             key = attr_name.lower()
             if key not in allowed:
                 continue
-            val = raw_val.strip()
             if key == "srcset":
-                for url in _parse_srcset_urls(val):
+                for url in _parse_srcset_urls(raw_val):
                     self.targets.append((line_no, url))
-            elif val:
+            elif val := raw_val.strip():
                 self.targets.append((line_no, val))
 
 

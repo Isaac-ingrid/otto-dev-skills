@@ -49,13 +49,13 @@ git clone https://github.com/Isaac-ingrid/otto-dev-skills.git
 python -B scripts/verify_repo.py --skip-tests
 ```
 
-**完整套件校验（含 6 项集合单测）：**
+**完整套件校验（含集合单测）：**
 
 ```bash
 python -B scripts/verify_repo.py
 ```
 
-*完成标志：* 只读检查返回退出码 `0` 并打印 `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures)`；完整校验全部 6 项单测通过（`Ran 6 tests ... OK`）且不修改仓库内跟踪文件。
+*完成标志：* 只读检查返回退出码 `0` 并打印 `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures)`；完整校验中集合单测全部通过，命令返回退出码 `0`，且不修改仓库内跟踪文件。
 
 ## 5 个核心主流程 Skill
 
@@ -146,16 +146,18 @@ python -B scripts/verify_repo.py
 - **不适用场景：** 无人值守全自动改码并直接合入主干、视觉 UI 原型打磨（请用 `otto-ui-craft`）或 GitHub 首页视觉改版（请用 `polish-github-readme`）。
 - **宿主显式调用说明：** 若宿主 `SKILL.md` frontmatter 仅识别 `name` 与 `description` 而无手动锁定开关，`otto-dev` 与 `otto-spec` 通过收窄描述约束触发；请在新会话用 [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md) 实测（含 20 正例、8 反例、2 组冷启动交接与 5 条盲测）。
 - **本地优先与隐私：** 校验脚本仅依赖 Python 3.10+ 标准库、完全离线运行，不向当前会话外发送任何代码。Handoff 模板强制脱敏密钥、私密远端 URL 与认证头，仅记录所需环境变量名。
-- **实测覆盖范围：** 6 项集合单测、`verify_repo.py` 与脱离邻仓的独立本地运行均已在 Windows（Python 3.10+）实跑通过；macOS、Linux 与新会话宿主触发隔离待实机验证。
+- **实测覆盖范围：** 集合单测、`verify_repo.py` 与脱离邻仓的独立本地运行均已在 Windows（Python 3.10+）实跑通过；macOS、Linux 与新会话宿主触发隔离待实机验证。
 
 <details>
 <summary><strong>仓库目录结构（点击展开）</strong></summary>
+
+更新亮暗配对插图时，参见 [README SVG 主题校验](./assets/readme/THEME.md)。
 
 ```text
 otto-dev-skills/
 ├── README.md / README.zh-CN.md      # 双语首页文档
 ├── LICENSE                          # MIT 许可证
-├── assets/readme/{en,zh-CN}/        # Light/Dark 自适应纯 SVG（prussian-indigo）
+├── assets/readme/{en,zh-CN}/        # 亮暗自适应 SVG（自定义配色）
 ├── spec/
 │   ├── otto-dev-profile.md          # otto-dev Profile v1 单一规范源
 │   └── fixtures/profile-fixtures.json # 跨仓共享行为测试夹具

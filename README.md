@@ -49,13 +49,13 @@ git clone https://github.com/Isaac-ingrid/otto-dev-skills.git
 python -B scripts/verify_repo.py --skip-tests
 ```
 
-**Full suite verification (adds 6 unit tests):**
+**Full suite verification (includes collection unit tests):**
 
 ```bash
 python -B scripts/verify_repo.py
 ```
 
-*Done when:* the read-only check exits `0` with `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures)`; the full run passes all 6 unit tests (`Ran 6 tests ... OK`) and exits `0` without modifying tracked files.
+*Done when:* the read-only check exits `0` with `CHECKS PASSED (skills, links/anchors, leak-scan, scripts/fixtures)`; the collection unit tests all pass and the full run exits `0` without modifying tracked files.
 
 ## Five Core Workflow Skills
 
@@ -146,16 +146,18 @@ See the full normative contract in [`spec/otto-dev-profile.md`](./spec/otto-dev-
 - **Not a fit for:** Autonomous end-to-end "code + merge while unattended" pipelines, visual UI prototyping (use `otto-ui-craft`), or GitHub homepage SVG redesigns (use `polish-github-readme`).
 - **Host explicit-invocation note:** Hosts whose `SKILL.md` frontmatter supports only `name` and `description` cannot hard-lock manual-only triggers in metadata. `otto-dev` and `otto-spec` enforce explicit boundaries via narrowed descriptions; verify live routing in a fresh host session with [`evals/trigger-and-handoff.md`](./evals/trigger-and-handoff.md) (20 positives, 8 negatives, 2 cold-start handoffs, 5 blind natural-language probes).
 - **Local-first & privacy:** All verification scripts run offline with Python 3.10+ stdlib only and send zero code outside your active agent session. Handoff templates redact tokens, private remote URLs, and raw auth headers, recording env var names only.
-- **Verification scope:** All 6 collection tests, `verify_repo.py`, and isolated local runs without sibling repositories are verified on Windows (Python 3.10+); macOS, Linux, and fresh-session live host routing await hardware/session verification.
+- **Verification scope:** The collection unit tests, `verify_repo.py`, and isolated local runs without sibling repositories are verified on Windows (Python 3.10+); macOS, Linux, and fresh-session live host routing await hardware/session verification.
 
 <details>
 <summary><strong>Repository layout (click to expand)</strong></summary>
+
+To update the paired artwork, see [README SVG theme checks](./assets/readme/THEME.md).
 
 ```text
 otto-dev-skills/
 ├── README.md / README.zh-CN.md      # Bilingual repository homepages
 ├── LICENSE                          # MIT License
-├── assets/readme/{en,zh-CN}/        # Adaptive Light/Dark pure SVGs (prussian-indigo)
+├── assets/readme/{en,zh-CN}/        # Adaptive light/dark SVGs (custom palette)
 ├── spec/
 │   ├── otto-dev-profile.md          # Single-source otto-dev Profile v1 contract
 │   └── fixtures/profile-fixtures.json # Cross-repo behavioral test fixtures
